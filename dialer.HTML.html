@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>批量拨号器</title>
+    <meta name="theme-color" content="#007aff">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f5f5f7;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(135deg, #007aff, #00aaff);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        .import-area {
+            padding: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 180px;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            resize: none;
+            background: #fafafa;
+        }
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        button {
+            flex: 1;
+            padding: 15px;
+            font-size: 18px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .import-btn {
+            background: #007aff;
+            color: white;
+        }
+        .clear-btn {
+            background: #ff9500;
+            color: white;
+        }
+        .number-list {
+            padding: 0 20px 30px;
+        }
+        .number-item {
+            padding: 18px 20px;
+            background: #f9f9f9;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            font-size: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .number-item:active {
+            transform: scale(0.98);
+            background: #f0f0f0;
+        }
+        .called {
+            color: #34c759;
+            font-weight: 600;
+        }
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 60px 20px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>📱 批量拨号器</header>
+        
+        <div class="import-area">
+            <textarea id="importText" placeholder="在这里粘贴多个电话号码&#10;支持换行、空格、逗号分隔&#10;例如：&#10;13800138000&#10;13912345678&#10;+852 98765432"></textarea>
+            
+            <div class="btn-row">
+                <button class="import-btn" onclick="importNumbers()">导入号码</button>
+                <button class="clear-btn" onclick="clearAll()">清空所有</button>
+            </div>
+        </div>
+
+        <div class="number-list">
+            <div id="numberList"></div>
+        </div>
+    </div>
+
+    <script>
+        let numbers = []; // 存储号码列表 {number: "13800138000", called: false}
+
+        function renderList() {
+            const list = document.getElementById('numberList');
+            list.innerHTML = '';
+
+            if (numbers.length === 0) {
+                list.innerHTML = '<div class="empty">暂无号码<br>请在上方粘贴导入</div>';
+                return;
+            }
+
+            numbers.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `number-item ${item.called ? 'called' : ''}`;
+                div.innerHTML = `
+                    <span>${item.number}</span>
+                    ${item.called ? '<span style="font-size:14px; color:#34c759;">✓ 已拨打</span>' : ''}
+                `;
+                
+                // 点击拨打
+                div.onclick = () => {
+                    makeCall(item.number, index);
+                };
+                
+                list.appendChild(div);
+            });
+        }
+
+        function importNumbers() {
+            const text = document.getElementById('importText').value.trim();
+            if (!text) {
+                alert('请粘贴电话号码！');
+                return;
+            }
+
+            // 提取所有可能的电话号码（支持各种分隔符）
+            const extracted = text.match(/[\+]?[\d\s\-\(\)]{7,}/g) || [];
+            
+            const newNumbers = extracted.map(num => ({
+                number: num.replace(/\s+/g, ' ').trim(),  // 清理多余空格
+                called: false
+            })).filter(item => item.number.length > 6); // 过滤太短的
+
+            if (newNumbers.length === 0) {
+                alert('没有识别到有效的电话号码，请检查格式');
+                return;
+            }
+
+            numbers = newNumbers; // 替换为新导入的号码（覆盖之前）
+            renderList();
+            
+            // 清空输入框
+            document.getElementById('importText').value = '';
+        }
+
+        function makeCall(number, index) {
+            // 清理号码用于拨打（只保留数字和+）
+            const cleanNumber = number.replace(/[^0-9+]/g, '');
+            
+            // 标记为已拨打
+            if (index !== undefined) {
+                numbers[index].called = true;
+                renderList();
+            }
+
+            // 跳转到系统拨号器
+            window.location.href = `tel:${cleanNumber}`;
+        }
+
+        function clearAll() {
+            if (confirm('确定要清空所有号码吗？')) {
+                numbers = [];
+                renderList();
+                document.getElementById('importText').value = '';
+            }
+        }
+
+        // 页面加载完成
+        window.onload = () => {
+            renderList();
+        };
+    </script>
+</body>
+</html>
